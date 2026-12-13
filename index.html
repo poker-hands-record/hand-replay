@@ -244,8 +244,9 @@ const ct=c=>c?(c[0]=='T'?'10':c[0])+SY[c[1]]:'?';
 const potNow=()=>H.pot+H.P.reduce((a,p)=>a+p.bet,0);
 const pn=(h,k)=>h.P[k].pos+(h.P[k].nm?`(${h.P[k].nm})`:'')+(k==h.hero?'(自分)':'');
 function persist(){sv('pk.s',S);sv('pk.h',H);sv('pk.u',U.slice(-80));sv('pk.l',L)}
-function done(){persist();render()}
-function snap(){U.push(JSON.stringify(H))}
+let SIM=false;
+function done(){if(SIM)return;persist();render()}
+function snap(){if(SIM)return;U.push(JSON.stringify(H))}
 function undo(){if(U.length){H=JSON.parse(U.pop());closeSh();done()}}
 function rec(m,a){H.fr.push({p:H.P.map(p=>[p.unk?-1:p.st,p.bet,p.f?1:0,p.ai?1:0,p.la||0]),pot:H.pot,b:H.board.slice(),s:H.street,a,m})}
 
@@ -288,7 +289,7 @@ function endStreet(){
   if(H.street==3){H.stage='result';H.win=[];return done()}
   H.street++;H.stage='board';done();askBoard();
 }
-function askBoard(){const k=H.street==1?3:1;openPick(k,STN[H.street]+'のカード',cs=>{snap();while(cs.length<k)cs.push(null);H.board.push(...cs);rec(STN[H.street]+'  '+cs.map(ct).join(' '),-1);afterBoard()},[])}
+function askBoard(){if(SIM)return;const k=H.street==1?3:1;openPick(k,STN[H.street]+'のカード',cs=>{snap();while(cs.length<k)cs.push(null);H.board.push(...cs);rec(STN[H.street]+'  '+cs.map(ct).join(' '),-1);afterBoard()},[])}
 function afterBoard(){
   if(H.P.filter(p=>!p.f&&!p.ai).length>=2){H.stage='act';H.to=nextFrom(H.n==2?1:0);done()}
   else endStreet();
@@ -308,6 +309,7 @@ function payouts(h){
   return {pay,need2:h.win.length?need2:[]};
 }
 function save(){
+  const s0=H.P.map(p=>p.s0==null?null:p.s0),lg=H.log.map(x=>[x.i,x.a,x.v]);
   collect();H.P.forEach(p=>{if(p.s0==null)p.s0=p.st+p.tot});
   const pot=H.pot,{pay}=payouts(H),hp=H.P[H.hero];
   const net=H.win.length?pay[H.hero]-hp.tot:null;
@@ -316,7 +318,7 @@ function save(){
   H.pot=0;
   rec(H.win.length?H.P.map((p,i)=>pay[i]>0?pn(H,i)+' '+fm(pay[i],H.bb)+' 獲得':'').filter(Boolean).join(' ／ '):'結果不明  ポット '+fm(pot,H.bb),-1);
   const lf=H.fr[H.fr.length-1];lf.w=H.P.map((_,i)=>i).filter(i=>pay[i]>0&&H.win.length);lf.sd=H.sd;
-  L.unshift({num,t:H.t,mode:H.mode,lv:H.lv,sb:H.sb,bb:H.bb,ante:H.ante,strd:H.strd,n:H.n,hi:H.hero,pos:hp.pos,ps:H.P.map(p=>p.pos),nm:H.P.map(p=>p.nm),hole:H.hole,board:H.board,sd:H.sd,pot,net,memo:H.memo,fr:H.fr,txt:toText(H,pot,num,pay)});
+  L.unshift({num,t:H.t,mode:H.mode,lv:H.lv,sb:H.sb,bb:H.bb,ante:H.ante,strd:H.strd,n:H.n,hi:H.hero,pos:hp.pos,ps:H.P.map(p=>p.pos),nm:H.P.map(p=>p.nm),hole:H.hole,board:H.board,sd:H.sd,pot,net,memo:H.memo,fr:H.fr,lg,s0,win:H.win.slice(),win2:H.win2.slice(),txt:toText(H,pot,num,pay)});
   const c=C();
   if(S.carry&&c.seats.length==H.n&&H.win.length)H.P.forEach(p=>{const x=c.seats[p.seat];if(x)x.st=p.unk?null:p.st});
   if(S.rot&&c.seats.length==H.n)c.btn=(c.btn+1)%H.n;
@@ -420,10 +422,53 @@ async function enc(o){let by=new TextEncoder().encode(JSON.stringify(o)),z='0';
 async function dec(str){const b=atob(str.slice(1).replace(/-/g,'+').replace(/_/g,'/'));let by=Uint8Array.from(b,c=>c.charCodeAt(0));
   if(str[0]=='1')by=new Uint8Array(await new Response(new Blob([by]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());return JSON.parse(new TextDecoder().decode(by))}
 let SH=null;
+const AC=['fold','check','call','bet','raise','allin'];
+const cstr=a=>(a||[]).map(c=>c||'??').join('');
+const carr=t=>(t||'').match(/../g)?.map(c=>c=='??'?null:c)||[];
+function compact(h,o){
+  const a=[];h.lg.forEach(([i,t,v])=>{const k=AC.indexOf(t);a.push(i*10+k);if(k>=3)a.push(v)});
+  const sd={};Object.keys(h.sd||{}).forEach(k=>sd[k]=cstr(h.sd[k]));
+  const x={v:2,m:h.mode=='tour'?'t':'c',l:h.lv,b:[h.sb,h.bb,h.ante,h.strd||0],n:h.n,h:h.hi,s:h.s0.map(v=>v==null?0:v),c:o.hole?cstr(h.hole):'',d:cstr(h.board),a,w:h.win,sd};
+  if(h.win2&&h.win2.length)x.w2=h.win2;
+  if(o.nm&&h.nm&&h.nm.some(Boolean))x.nm=h.nm;
+  return x}
+function simShared(x){
+  const keepH=H,keepU=U;SIM=true;
+  try{
+    const n=x.n,[sb,bbv,ante,strd]=x.b,mode=x.m=='t'?'tour':'cash',nm=x.nm||[];
+    H={n,mode,lv:x.l,sb,bb:bbv,ante,strd,hero:x.h,t:0,
+      P:POS[n].map((pos,k)=>{const v=x.s[k];return {pos,seat:k,nm:nm[k]||'',st:v>0?v:UNK,unk:!(v>0),s0:v>0?v:null,bet:0,tot:0,f:false,ai:false,ac:false,la:0}}),
+      pot:0,cur:0,minr:bbv,street:0,to:0,board:[],hole:carr(x.c),log:[],stage:'act',win:[],win2:[],sd:{},memo:'',fr:[]};
+    if(ante>0)(mode=='tour'?[1]:H.P.map((_,i)=>i)).forEach(i=>{const p=H.P[i],a=Math.min(ante,p.st);p.st-=a;p.tot+=a;H.pot+=a});
+    post(0,sb,'sb');post(1,bbv,'bb');H.cur=bbv;
+    if(strd){post(2,strd,'st');H.cur=Math.max(H.cur,H.P[2].bet);H.minr=strd}
+    rec('ブラインド '+fm(sb,bbv)+' / '+fm(bbv,bbv)+(ante?'  アンテ '+fm(ante,bbv):'')+(strd?'  ストラドル '+fm(strd,bbv):''),-1);
+    H.to=firstPre();
+    const B=carr(x.d);let bi=0;
+    const deal=()=>{while(H.stage=='board'){const k=H.street==1?3:1,cs=B.slice(bi,bi+k);bi+=k;while(cs.length<k)cs.push(null);H.board.push(...cs);rec(STN[H.street]+'  '+cs.map(ct).join(' '),-1);afterBoard()}};
+    if(H.to<0)endStreet();
+    for(let j=0;j<x.a.length;j++){
+      deal();if(H.stage!='act')break;
+      const c=x.a[j],i=Math.floor(c/10),t=AC[c%10],v=c%10>=3?x.a[++j]:0;
+      H.to=i;const p=H.P[i];
+      if(t=='allin'){if(p.unk)act('raise',v,true);else if(v<=H.cur)act('call');else act('raise',v)}
+      else if(t=='bet'||t=='raise')act('raise',v);else act(t);
+    }
+    deal();
+    collect();
+    H.win=x.w||[];H.win2=x.w2||[];Object.keys(x.sd||{}).forEach(k=>H.sd[k]=carr(x.sd[k]));
+    const pot=H.pot,{pay}=payouts(H);
+    if(H.win.length)H.P.forEach((p,i)=>{if(pay[i]>0){p.la=['win',pay[i]];p.st+=pay[i]}});
+    H.pot=0;
+    rec(H.win.length?H.P.map((p,i)=>pay[i]>0?pn(H,i)+' '+fm(pay[i],H.bb)+' 獲得':'').filter(Boolean).join(' ／ '):'結果不明  ポット '+fm(pot,H.bb),-1);
+    const lf=H.fr[H.fr.length-1];lf.w=H.P.map((_,i)=>i).filter(i=>pay[i]>0&&H.win.length);lf.sd=H.sd;
+    return {mode,lv:x.l,sb,bb:bbv,ante,strd,n,hi:x.h,ps:H.P.map(p=>p.pos),pos:H.P[x.h].pos,nm:H.P.map(p=>p.nm),hole:H.hole,board:H.board,sd:H.sd,fr:H.fr,t:Date.now()};
+  }finally{H=keepH;U=keepU;SIM=false}
+}
 function shareObj(h,o){const nm=h.nm||h.ps.map(()=>''),cl=m=>o.nm?m:nm.reduce((a,x)=>x?a.split('('+x+')').join(''):a,m);
   return {v:1,mode:h.mode,lv:h.lv,sb:h.sb,bb:h.bb,ante:h.ante,strd:h.strd||0,n:h.n,hi:h.hi,ps:h.ps,pos:h.pos,t:h.t,board:h.board,hole:o.hole?h.hole:[],nm:o.nm?nm:nm.map(()=>''),fr:h.fr.map(x=>({...x,m:cl(x.m)}))}}
 async function buildShare(){const h=L.find(x=>x.num==SH.num);SH.url='';drawShare();
-  const code=await enc(shareObj(h,SH));SH.url=location.origin+location.pathname+'#h='+code;
+  const code=await enc(h.lg&&h.s0?compact(h,SH):shareObj(h,SH));SH.url=location.origin+location.pathname+'#h='+code;
   SH.text=`${h.mode=='tour'?'トナメ Lv'+h.lv:'キャッシュ'} ${f(h.sb)}/${f(h.bb)} · ${h.pos}${SH.hole&&h.hole&&h.hole.length?' '+h.hole.map(ct).join(''):''}\nハンドを再生 ▶`;drawShare()}
 function openShare(num){SH={num,hole:true,nm:false,url:'',text:''};if(inFrame)return drawShare();buildShare()}
 function drawShare(){
@@ -439,7 +484,7 @@ function drawShare(){
   <button class="mid" data-a="shcp" style="width:100%;margin-top:8px" ${ready?'':'disabled'}>${ready?'リンクをコピー':'リンクを作成中…'}</button><div id="cpbox"></div>`}`);
 }
 async function loadShared(){if(!location.hash.startsWith('#h='))return;
-  try{const h=await dec(location.hash.slice(3));h.num=0;h.shared=1;H&&0;RP={h,i:0,play:false,sp:1};closeSh();render()}
+  try{let h=await dec(location.hash.slice(3));if(h.v==2)h=simShared(h);h.num=0;h.shared=1;H&&0;RP={h,i:0,play:false,sp:1};closeSh();render()}
   catch(e){openSh('<h2>読み込めませんでした<button data-a="close">閉じる</button></h2><p class="note">共有リンクが途中で切れている可能性があります。</p>')}}
 function startRP(num){const h=L.find(x=>x.num==num);if(!h||!h.fr||!h.fr.length)return;closeSh();RP={h,i:0,play:false,sp:1};render();window.scrollTo(0,0)}
 const isBd=(h,i)=>i>0&&h.fr[i].a<0&&(h.fr[i].s!=h.fr[i-1].s||i==h.fr.length-1);
@@ -464,7 +509,7 @@ function renderRP(){
 
 /* ---- sheets ---- */
 function openSh(html){$('#sh').innerHTML=html;$('#ov').hidden=false}
-function closeSh(){$('#ov').hidden=true;pick=null;rz=null}
+function closeSh(){if(SIM)return;$('#ov').hidden=true;pick=null;rz=null}
 function used(){const ex=pick?.ex||[];return [...[...(H?.hole||[]),...(H?.board||[]),...Object.values(H?.sd||{}).flat()].filter(c=>c&&!ex.includes(c)),...(pick?.cs||[])]}
 function openPick(need,title,cb,ex){pick={need,title,cs:[],r:null,cb,ex:ex||[]};drawPick()}
 function drawPick(){
