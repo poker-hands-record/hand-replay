@@ -3,25 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ポーカー ハンド記録</title>
-<meta name="claude:search" content="スマホで片手操作できるテキサスホールデムのハンド記録ツール。縦長の楕円テーブルに2〜9人の席が並び、手番のプレイヤーが光り、アクションが吹き出しで表示される。トーナメントとキャッシュ、ブラインド・アンテ・ストラドル・レベル設定、チップとBBの表示切替、相手の名前とメモ、スタック引き継ぎ、ショウダウンの手札とサイドポット、記録したハンドの再生、履歴のテキストコピーとバックアップ。ハンドヒストリー、ポーカーログ、ハンドリプレイヤー。">
+<title>Record THE Hand</title>
+<meta name="claude:search" content="Record THE Hand：スマホで片手操作できるテキサスホールデムのハンド記録ツール。縦長の楕円テーブルに2〜9人の席が並び、手番のプレイヤーが光り、アクションが吹き出しで表示される。トーナメントとキャッシュ、ブラインド・アンテ・ストラドル・レベル設定、チップとBBの表示切替、相手の名前とメモ、スタック引き継ぎ、ショウダウンの手札とサイドポット、記録したハンドの再生、履歴のテキストコピーとバックアップ。ハンドヒストリー、ポーカーログ、ハンドリプレイヤー。">
 <meta name="theme-color" content="#061c14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ハンド記録">
-<meta name="description" content="スマホで片手操作できるポーカーのハンド記録アプリ。記録したハンドの再生とLINE・Xへの共有ができます。">
-<meta property="og:title" content="ポーカー ハンド記録">
+<meta name="apple-mobile-web-app-title" content="THE Hand">
+<meta name="description" content="Record THE Hand｜ポーカーのハンドを片手でサッと記録。ストリートごとに振り返って、LINEやXで共有できます。">
+<meta property="og:title" content="Record THE Hand">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://poker-hands-record.github.io/hand-replay/">
-<meta property="og:image" content="https://poker-hands-record.github.io/hand-replay/og.png">
+<meta property="og:image" content="https://poker-hands-record.github.io/hand-replay/og.png?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:description" content="ハンドを記録して、ストリートごとに再生・共有できるアプリ">
+<meta property="og:description" content="その1ハンドを、もう一度。片手で記録して、ストリートごとに振り返る・共有する。">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="ポーカー ハンド記録">
-<meta name="twitter:description" content="ハンドを記録して、ストリートごとに再生・共有できるアプリ">
-<meta name="twitter:image" content="https://poker-hands-record.github.io/hand-replay/og.png">
+<meta name="twitter:title" content="Record THE Hand">
+<meta name="twitter:description" content="その1ハンドを、もう一度。片手で記録して、ストリートごとに振り返る・共有する。">
+<meta name="twitter:image" content="https://poker-hands-record.github.io/hand-replay/og.png?v=3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -611,7 +611,7 @@ function openCfg(){
    <button class="mid" data-a="reset" style="width:100%;margin-top:10px">席のスタックをリセット</button></div>
   <button class="big rs" data-a="cfgok" style="width:100%">保存</button>
   ${H?'<p class="note">進行中のハンドには反映されず、次のハンドから適用されます。</p>':''}
-  <p class="note" style="text-align:center;margin-top:14px">ポーカー ハンド記録 v1.3</p>`);
+  <p class="note" style="text-align:center;margin-top:14px">Record THE Hand v1.4</p>`);
 }
 function cfgRead(){const c=C(),g=id=>Math.max(0,parseFloat($(id).value)||0);if($('#csb')){c.sb=g('#csb');c.bb=g('#cbb')||1;c.ante=g('#can');if(c===S.tour)c.auto=c.ante==c.bb}if($('#cst'))c.stack=g('#cst')||1;if($('#cstr'))c.str=g('#cstr')||c.bb*2}
 function scale_unused(k){cfgRead();const c=C(),r=x=>{const m=Math.pow(10,Math.max(0,Math.floor(Math.log10(Math.max(x,1)))-1));return Math.round(x/m)*m};c.lv++;c.sb=r(c.sb*k);c.bb=r(c.bb*k);c.ante=r(c.ante*k);done();openCfg()}

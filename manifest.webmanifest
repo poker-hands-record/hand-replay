@@ -1,6 +1,6 @@
 {
-  "name": "ポーカー ハンド記録",
-  "short_name": "ハンド記録",
+  "name": "Record THE Hand",
+  "short_name": "THE Hand",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
