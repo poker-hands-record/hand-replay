@@ -225,14 +225,15 @@ function applyTheme(){
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=mix(th.bg,'#000000',.4);
 }
 function fixS(){
-  if(S.unit==null)S.unit='chip';if(S.carry==null)S.carry=true;if(!S.people)S.people={};S.strOn=!!S.strOn;if(S.rot==null)S.rot=true;
+  if(S.unit==null)S.unit='chip';if(S.carry==null)S.carry=false;if(!S.people)S.people={};S.strOn=!!S.strOn;if(S.rot==null)S.rot=false;
   ['tour','cash'].forEach(m=>{const c=S[m];if(c.str==null)c.str=c.bb*2;
     if(!c.seats){const n=S.n||6;c.seats=Array.from({length:n},()=>({name:'',memo:'',st:c.stack}));c.hero=0;c.btn=btnFor(0,Math.min(S.hero??n-1,n-1),n)}
     if(!S.v2)c.seats.forEach((x,j)=>{if(j!=c.hero)x.st=null})});
   S.v2=1;
   if(!S.theme)S.theme='classic';if(!S.deck)S.deck=4;
+  if(!S.v3){S.rot=false;S.carry=false;S.v3=1}
 }
-fixS();
+fixS();sv('pk.s',S);
 if(H){if(!H.fr)H.fr=[];if(!H.sd)H.sd={};if(!H.win2)H.win2=[];H.P.forEach((p,k)=>{if(p.seat==null)p.seat=k;if(p.nm==null)p.nm=''})}
 const C=()=>S[S.mode];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
